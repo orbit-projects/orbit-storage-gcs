@@ -58,7 +58,7 @@ class GCSObjectStorePlugin(Plugin):
     async def _check_connection(self, _: Mapping[str, object]) -> ControlResult:
         """Issue one bounded read-only list request without displaying object names."""
         await self.store.list_page(limit=1)
-        return ControlResult("GCS bucket listing is available.")
+        return ControlResult(summary="GCS bucket listing is available.")
 
 
 __all__ = ["GCSObjectStorePlugin"]
