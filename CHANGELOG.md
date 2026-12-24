@@ -4,6 +4,8 @@ Notable changes to `orbit-storage-gcs` are recorded here.
 
 ## Unreleased
 
+- Depend on the collision-free `orbit-projects-storage` distribution; Python imports remain
+  `orbit_storage`.
 - Install the built wheel and source distribution into isolated targets and import the installed
   package in CI.
 - Initial release notes for asynchronous object access, generation-guarded streaming downloads,
