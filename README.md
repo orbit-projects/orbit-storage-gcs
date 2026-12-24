@@ -6,9 +6,10 @@ capability. It is a separate package and is not installed with Orbit Core or `or
 integration from `orbit_storage_gcs.plugin`.
 
 ```bash
-pip install orbit-storage orbit-storage-gcs
-# Add the Core lifecycle plugin only when using it:
-pip install 'orbit-storage-gcs[core]'
+# Run from the Orbit workspace root after checking out these sibling repositories.
+python -m pip install -e ./orbit-storage -e ./orbit-storage-gcs
+# For the Core lifecycle plugin, install Core and the optional extra too:
+python -m pip install -e ./orbit-core -e ./orbit-storage -e './orbit-storage-gcs[core]'
 ```
 
 ```python
