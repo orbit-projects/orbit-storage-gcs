@@ -16,7 +16,7 @@ Use the package README's constructor and deployment examples. Store credentials 
 capability. It is a separate package and is not installed with Orbit Core or `orbit-storage`.
 
 ```bash
-pip install orbit-storage orbit-storage-gcs
+pip install orbit-projects-storage orbit-storage-gcs
 # Add the Core lifecycle plugin only when using it:
 pip install 'orbit-storage-gcs[core]'
 ```

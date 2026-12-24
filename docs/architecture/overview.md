@@ -6,7 +6,7 @@
 capability. It is a separate package and is not installed with Orbit Core or `orbit-storage`.
 
 ```bash
-pip install orbit-storage orbit-storage-gcs
+pip install orbit-projects-storage orbit-storage-gcs
 # Add the Core lifecycle plugin only when using it:
 pip install 'orbit-storage-gcs[core]'
 ```
@@ -61,7 +61,7 @@ The following dependency declarations come from the checked-in manifests. Option
 
 ### `pyproject.toml`
 - `gcloud-aio-storage>=9.6,<10`
-- `orbit-storage>=0.1.0a1,<0.2`
+- `orbit-projects-storage>=0.1.0a1,<0.2`
 - Optional `core` extra: `orbit-core>=0.1.0a1,<0.2` for `GCSObjectStorePlugin`.
 - Development dependencies: Core for lifecycle tests, plus pytest, pytest-asyncio, Ruff, and mypy.
 

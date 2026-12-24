@@ -40,6 +40,7 @@ def test_core_lifecycle_dependency_is_optional() -> None:
         (Path(__file__).parents[1] / "pyproject.toml").read_text(encoding="utf-8")
     )["project"]
     assert not any(dep.startswith("orbit-core") for dep in manifest["dependencies"])
+    assert any(dep.startswith("orbit-projects-storage>=") for dep in manifest["dependencies"])
     assert manifest["optional-dependencies"]["core"] == ["orbit-core>=0.1.0a1,<0.2"]
 
 
