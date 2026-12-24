@@ -24,7 +24,9 @@ Before publishing a release, review the following evidence for the exact source 
 dependency set:
 
 - Confirm hosted CI covers the declared Python versions and retains package build and dependency
-  audit results for the release revision. A local run does not substitute for hosted CI evidence.
+  audit results for the release revision. CI also installs each built archive into a separate
+  temporary target without resolving dependencies and verifies imports from both. A local run does
+  not substitute for hosted CI evidence.
 - Check the supported `gcloud-aio-storage` versions against the async upload, download, metadata,
   listing, and credential APIs used here. Review compatibility changes alongside the dependency
   bounds and deterministic client coverage.
