@@ -4,6 +4,7 @@ Notable changes to `orbit-storage-gcs` are recorded here.
 
 ## Unreleased
 
+- Close open download streams and drain admitted operations before closing the GCS client.
 - Depend on the collision-free `orbit-projects-storage` distribution; Python imports remain
   `orbit_storage`.
 - Install the built wheel and source distribution into isolated targets and import the installed

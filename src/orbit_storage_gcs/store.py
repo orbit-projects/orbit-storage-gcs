@@ -80,7 +80,10 @@ class _GCSBodyReader:
     """Adapt the SDK's managed response stream to Orbit's explicitly closeable reader."""
 
     def __init__(
-        self, stream: _StreamResponse, chunk_size: int, release_slot: Callable[[], None]
+        self,
+        stream: _StreamResponse,
+        chunk_size: int,
+        release_slot: Callable[[_GCSBodyReader], None],
     ) -> None:
         """Take ownership of the entered provider response until close or EOF."""
         self._stream = stream
@@ -126,7 +129,7 @@ class _GCSBodyReader:
             except Exception:
                 raise StorageOperationError("GCS response stream close failed.") from None
             finally:
-                self._release_slot()
+                self._release_slot(self)
 
 
 class GCSObjectStore(ObjectStore):
@@ -145,8 +148,13 @@ class GCSObjectStore(ObjectStore):
         self._client_factory = Storage if client_factory is None else client_factory
         self._client: _GCSClient | None = None
         self._client_lock = asyncio.Lock()
+        self._close_lock = asyncio.Lock()
         self._upload_slots = asyncio.Semaphore(config.max_concurrent_uploads)
         self._download_slots = asyncio.Semaphore(config.max_concurrent_downloads)
+        self._request_slots = asyncio.Semaphore(
+            config.max_concurrent_uploads + config.max_concurrent_downloads
+        )
+        self._readers: set[_GCSBodyReader] = set()
         self._closed = False
         self._close_complete = False
 
@@ -448,12 +456,14 @@ class GCSObjectStore(ObjectStore):
                 if self._not_found(error):
                     return None
                 raise StorageOperationError("GCS object download could not be opened.") from None
-            stored = StoredObject(
-                info=info,
-                body=_GCSBodyReader(
-                    stream, self.config.read_chunk_size, self._download_slots.release
-                ),
-            )
+            body = _GCSBodyReader(stream, self.config.read_chunk_size, self._release_reader)
+            async with self._client_lock:
+                if self._closed:
+                    slot_transferred = True
+                    await body.aclose()
+                    raise StorageOperationError("GCS object store is closed.")
+                self._readers.add(body)
+            stored = StoredObject(info=info, body=body)
             slot_transferred = True
             return stored
         finally:
@@ -463,20 +473,21 @@ class GCSObjectStore(ObjectStore):
     async def delete(self, key: str) -> bool:
         """Delete an object and return false only when GCS reports it missing."""
         object_key = self._key(key)
-        client = await self._get_client()
-        try:
-            await client.delete(
-                self.config.bucket,
-                object_key,
-                timeout=math.ceil(self.config.request_timeout_seconds),
-            )
-        except asyncio.CancelledError:
-            raise
-        except Exception as error:
-            if self._not_found(error):
-                return False
-            raise StorageOperationError("GCS delete operation failed.") from None
-        return True
+        async with self._request_slots:
+            client = await self._get_client()
+            try:
+                await client.delete(
+                    self.config.bucket,
+                    object_key,
+                    timeout=math.ceil(self.config.request_timeout_seconds),
+                )
+            except asyncio.CancelledError:
+                raise
+            except Exception as error:
+                if self._not_found(error):
+                    return False
+                raise StorageOperationError("GCS delete operation failed.") from None
+            return True
 
     async def list_page(
         self,
@@ -492,53 +503,85 @@ class GCSObjectStore(ObjectStore):
             )
         except Exception:
             raise StorageConfigurationError("GCS list request is invalid.") from None
-        params = {"prefix": request.prefix, "maxResults": str(request.limit), "projection": "full"}
-        if request.continuation_token is not None:
-            params["pageToken"] = request.continuation_token
-        client = await self._get_client()
-        try:
-            response = await self._read_request(
-                lambda: client.list_objects(
-                    self.config.bucket,
-                    params=params,
-                    timeout=math.ceil(self.config.request_timeout_seconds),
+        async with self._request_slots:
+            params = {
+                "prefix": request.prefix,
+                "maxResults": str(request.limit),
+                "projection": "full",
+            }
+            if request.continuation_token is not None:
+                params["pageToken"] = request.continuation_token
+            client = await self._get_client()
+            try:
+                response = await self._read_request(
+                    lambda: client.list_objects(
+                        self.config.bucket,
+                        params=params,
+                        timeout=math.ceil(self.config.request_timeout_seconds),
+                    )
                 )
-            )
-            if not isinstance(response, Mapping):
-                raise ValueError
-            raw_items = response.get("items", [])
-            if not isinstance(raw_items, list):
-                raise ValueError
-            items: list[ObjectInfo] = []
-            for raw in raw_items:
-                if not isinstance(raw, Mapping) or not isinstance(raw.get("name"), str):
+                if not isinstance(response, Mapping):
                     raise ValueError
-                items.append(self._info(raw["name"], raw))
-            token = response.get("nextPageToken")
-            if token is not None and not isinstance(token, str):
-                raise ValueError
-            return ObjectPage(items=tuple(items), continuation_token=token)
-        except asyncio.CancelledError:
-            raise
-        except Exception:
-            raise StorageOperationError(
-                "GCS object listing failed or returned invalid data."
-            ) from None
+                raw_items = response.get("items", [])
+                if not isinstance(raw_items, list):
+                    raise ValueError
+                items: list[ObjectInfo] = []
+                for raw in raw_items:
+                    if not isinstance(raw, Mapping) or not isinstance(raw.get("name"), str):
+                        raise ValueError
+                    items.append(self._info(raw["name"], raw))
+                token = response.get("nextPageToken")
+                if token is not None and not isinstance(token, str):
+                    raise ValueError
+                return ObjectPage(items=tuple(items), continuation_token=token)
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                raise StorageOperationError(
+                    "GCS object listing failed or returned invalid data."
+                ) from None
 
     async def aclose(self) -> None:
         """Reject new work and close the owned Google client, retaining retry state on failure."""
-        async with self._client_lock:
-            if self._close_complete:
-                return
-            self._closed = True
-            if self._client is not None:
-                try:
-                    await self._client.close()
-                except asyncio.CancelledError:
-                    raise
-                except Exception:
-                    raise StorageOperationError("GCS client shutdown failed.") from None
-            self._close_complete = True
+        async with self._close_lock:
+            async with self._client_lock:
+                if self._close_complete:
+                    return
+                self._closed = True
+                readers = tuple(self._readers)
+            for reader in readers:
+                await reader.aclose()
+
+            acquired: list[asyncio.Semaphore] = []
+            try:
+                for semaphore, count in (
+                    (self._upload_slots, self.config.max_concurrent_uploads),
+                    (self._download_slots, self.config.max_concurrent_downloads),
+                    (
+                        self._request_slots,
+                        self.config.max_concurrent_uploads + self.config.max_concurrent_downloads,
+                    ),
+                ):
+                    for _ in range(count):
+                        await semaphore.acquire()
+                        acquired.append(semaphore)
+                async with self._client_lock:
+                    if self._client is not None:
+                        try:
+                            await self._client.close()
+                        except asyncio.CancelledError:
+                            raise
+                        except Exception:
+                            raise StorageOperationError("GCS client shutdown failed.") from None
+                    self._close_complete = True
+            finally:
+                for semaphore in acquired:
+                    semaphore.release()
+
+    def _release_reader(self, reader: _GCSBodyReader) -> None:
+        """Forget a completed response reader and release its bounded download slot."""
+        self._readers.discard(reader)
+        self._download_slots.release()
 
 
 async def _blocking_call(function: Callable[..., _T], *args: Any) -> _T:
