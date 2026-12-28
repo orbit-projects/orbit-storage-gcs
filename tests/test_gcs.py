@@ -276,6 +276,48 @@ async def test_download_slots_bound_open_stream_lifetimes() -> None:
 
 
 @pytest.mark.asyncio
+async def test_store_shutdown_closes_open_download_streams() -> None:
+    client = FakeClient()
+    store = make_store(client, max_concurrent_downloads=1)
+    await store.put("open", b"content")
+    stored = await store.get("open")
+    assert stored is not None
+    stream = client.stream
+
+    await store.aclose()
+
+    assert stream is not None and stream.closed
+    assert client.closed
+
+
+@pytest.mark.asyncio
+async def test_store_shutdown_waits_for_admitted_upload() -> None:
+    client = FakeClient()
+    store = make_store(client, max_concurrent_uploads=1)
+    upload_started = asyncio.Event()
+    release_upload = asyncio.Event()
+    original_upload = client.upload
+
+    async def delayed_upload(bucket: str, object_name: str, file_data: Any, **kwargs: Any) -> Any:
+        upload_started.set()
+        await release_upload.wait()
+        return await original_upload(bucket, object_name, file_data, **kwargs)
+
+    client.upload = delayed_upload
+    upload = asyncio.create_task(store.put("active", b"content"))
+    await upload_started.wait()
+    shutdown = asyncio.create_task(store.aclose())
+    await asyncio.sleep(0)
+    assert not shutdown.done()
+    assert not client.closed
+
+    release_upload.set()
+    await upload
+    await shutdown
+    assert client.closed
+
+
+@pytest.mark.asyncio
 async def test_missing_download_releases_its_slot() -> None:
     client = FakeClient()
     store = make_store(client, max_concurrent_downloads=1)

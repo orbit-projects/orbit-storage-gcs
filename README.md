@@ -39,8 +39,10 @@ memory threshold; its product with `max_concurrent_uploads` is capped at 64 MiB.
 spill to the process temporary directory and are sent through the SDK's resumable upload path.
 `max_upload_bytes` bounds each stream, so maximum temporary disk use is bounded by that value
 multiplied by concurrent uploads. Place the temporary directory on an ephemeral volume with
-sufficient quota and appropriate encryption and retention controls. Downloads are streamed and the returned `StoredObject` must be used as an
-async context manager or explicitly closed. Reads use the object's GCS generation as a precondition,
+sufficient quota and appropriate encryption and retention controls. Downloads are streamed and the
+returned `StoredObject` must be used as an async context manager or explicitly closed. Store
+shutdown closes open download streams and waits for admitted uploads, downloads, deletes, and
+listings before closing the SDK client. Reads use the object's GCS generation as a precondition,
 so an object replacement between metadata lookup and data transfer fails instead of silently
 returning mismatched metadata and bytes.
 
