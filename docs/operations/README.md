@@ -65,8 +65,8 @@ The generation precondition used to keep metadata and downloaded bytes aligned f
 
 ## Status
 
-This package is alpha; its public API is not stable and it is not yet published. It supports
-Python 3.11 through 3.14. Licensed under Apache-2.0.
+This package is alpha and its public API may change. It supports Python 3.11 through 3.14. Licensed
+under Apache-2.0.
 
 ## Production validation
 

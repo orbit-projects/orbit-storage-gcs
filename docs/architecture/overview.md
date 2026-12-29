@@ -64,21 +64,12 @@ The following dependency declarations come from the checked-in manifests. Option
 
 Declared dependencies do not mean that optional providers or services are bundled with this package.
 
-## Implementation layout
-
-Implementation modules:
-
-- `src/orbit_storage_gcs/__init__.py`
-- `src/orbit_storage_gcs/config.py`
-- `src/orbit_storage_gcs/plugin.py`
-- `src/orbit_storage_gcs/store.py`
-
 ## Public contract and scope
 
 ## Status
 
-This package is alpha; its public API is not stable and it is not yet published. It supports
-Python 3.11 through 3.14. Licensed under Apache-2.0.
+This package is alpha and its public API may change. It supports Python 3.11 through 3.14. Licensed
+under Apache-2.0.
 
 ## Boundary rules
 
