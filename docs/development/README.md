@@ -48,15 +48,15 @@ dependency set:
   extra against the release artifact. The package is alpha; do not imply stable API status or live
   GCS validation without corresponding evidence.
 
-Live GCS checks are optional and require an explicitly configured disposable bucket and project.
-Never target shared or production storage. If no live check is run, report fake-client and hosted CI
-evidence separately and leave provider behavior unverified.
+This repository does not currently include a live GCS integration test. Provider behavior remains
+unverified until a separate check is run against an explicitly configured disposable bucket and
+project. Never target shared or production storage. Report fake-client and hosted CI evidence
+separately from any provider-backed check.
 
 ## Contribution expectations
 
 Add focused regression coverage for behavior changes. Update the README and relevant guide when a contract, configuration option, security property, lifecycle rule, or operational assumption changes. Report the exact versions and services exercised; local checks do not imply hosted CI or release validation.
 
-The current local quality matrix passes on CPython 3.11, 3.12, 3.13, and 3.14: all 8 tests, Ruff
-lint and format checks, strict mypy, and wheel/sdist builds pass on each interpreter. Tests use
-deterministic local responses and do not verify Google Cloud credentials, bucket IAM, live storage
-behavior, or hosted CI.
+Unit tests use deterministic client responses for request mapping and lifecycle behavior. They do
+not establish Google Cloud credential resolution, bucket IAM, live storage behavior, or hosted CI
+status. Use hosted workflow results for CI status.
