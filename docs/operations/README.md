@@ -15,11 +15,7 @@ Use the package README's constructor and deployment examples. Store credentials 
 `orbit-storage-gcs` is an optional Google Cloud Storage adapter for the provider-neutral `orbit-storage`
 capability. It is a separate package and is not installed with Orbit Core or `orbit-storage`.
 
-```bash
-pip install orbit-projects-storage orbit-storage-gcs
-# Add the Core lifecycle plugin only when using it:
-pip install 'orbit-storage-gcs[core]'
-```
+The optional `[core]` extra adds the lifecycle plugin. Direct adapter use does not require Core.
 
 ```python
 from orbit import Application, ApplicationConfig

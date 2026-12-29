@@ -4,6 +4,7 @@ Notable changes to `orbit-storage-gcs` are recorded here.
 
 ## Unreleased
 
+- Remove checkout-specific installation commands from public documentation.
 - Add opt-in live GCS coverage for streamed upload/download, listing, and deletion under a configured
   test prefix.
 - Remove stale local test and build results from the development guide.
