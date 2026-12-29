@@ -50,7 +50,8 @@ mutation preconditions to make replay safe. The underlying SDK leaves retry poli
 Listing uses GCS page tokens, which are opaque and specific to this adapter and bucket. The
 provider's metadata, versioning, retention, encryption, IAM, and consistency behavior remain GCS
 responsibilities; the adapter does not provision buckets or change IAM policy. Unit tests use a fake
-client. No live GCS project or emulator validation is claimed.
+client for deterministic request and lifecycle cases. The opt-in integration test uses a real GCS
+bucket; its setup and permission requirements are in the [development guide](../development/README.md#opt-in-live-gcs-integration).
 
 The async SDK API and stream lifecycle are documented by [gcloud-aio-storage](https://talkiq.github.io/gcloud-aio/autoapi/storage/index.html).
 The generation precondition used to keep metadata and downloaded bytes aligned follows [Cloud Storage request preconditions](https://cloud.google.com/storage/docs/request-preconditions).
