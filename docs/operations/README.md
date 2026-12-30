@@ -15,11 +15,7 @@ Use the package README's constructor and deployment examples. Store credentials 
 `orbit-storage-gcs` is an optional Google Cloud Storage adapter for the provider-neutral `orbit-storage`
 capability. It is a separate package and is not installed with Orbit Core or `orbit-storage`.
 
-```bash
-pip install orbit-projects-storage orbit-storage-gcs
-# Add the Core lifecycle plugin only when using it:
-pip install 'orbit-storage-gcs[core]'
-```
+The optional `[core]` extra adds the lifecycle plugin. Direct adapter use does not require Core.
 
 ```python
 from orbit import Application, ApplicationConfig
@@ -61,15 +57,16 @@ and deletes are not automatically retried. The SDK deliberately leaves retries t
 Listing uses GCS page tokens, which are opaque and specific to this adapter and bucket. The
 provider's metadata, versioning, retention, encryption, IAM, and consistency behavior remain GCS
 responsibilities; the adapter does not provision buckets or change IAM policy. Unit tests use a fake
-client. No live GCS project or emulator validation is claimed.
+client for deterministic request and lifecycle cases. The opt-in integration test uses a real GCS
+bucket; its setup and permission requirements are in the [development guide](../development/README.md#opt-in-live-gcs-integration).
 
 The async SDK API and stream lifecycle are documented by [gcloud-aio-storage](https://talkiq.github.io/gcloud-aio/autoapi/storage/index.html).
 The generation precondition used to keep metadata and downloaded bytes aligned follows [Cloud Storage request preconditions](https://cloud.google.com/storage/docs/request-preconditions).
 
 ## Status
 
-This package is alpha; its public API is not stable and it is not yet published. It supports
-Python 3.11 through 3.14. Licensed under Apache-2.0.
+This package is alpha and its public API may change. It supports Python 3.11 through 3.14. Licensed
+under Apache-2.0.
 
 ## Production validation
 

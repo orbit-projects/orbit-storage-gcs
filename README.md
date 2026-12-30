@@ -5,15 +5,8 @@ capability. It is a separate package and is not installed with Orbit Core or `or
 `GCSObjectStore` works directly with `orbit-storage`; `GCSObjectStorePlugin` is an optional Core
 integration from `orbit_storage_gcs.plugin`.
 
-The contract distribution is `orbit-projects-storage`, built from the `orbit-storage` repository.
-Its Python imports remain under `orbit_storage`.
-
-```bash
-# Run from the Orbit workspace root after checking out these sibling repositories.
-python -m pip install -e ./orbit-storage -e ./orbit-storage-gcs
-# For the Core lifecycle plugin, install Core and the optional extra too:
-python -m pip install -e ./orbit-core -e ./orbit-storage -e './orbit-storage-gcs[core]'
-```
+The contract's Python imports remain under `orbit_storage`. The optional `[core]` extra adds the
+Core lifecycle plugin; direct object-store use does not require it.
 
 ```python
 from orbit import Application, ApplicationConfig
@@ -55,7 +48,9 @@ coordination, while a lost mutation response can leave its outcome ambiguous. Th
 Listing uses GCS page tokens, which are opaque and specific to this adapter and bucket. The
 provider's metadata, versioning, retention, encryption, IAM, and consistency behavior remain GCS
 responsibilities; the adapter does not provision buckets or change IAM policy. Unit tests use a fake
-client. No live GCS project or emulator validation is claimed.
+client for deterministic request and lifecycle cases. An opt-in integration test uses gcloud-aio
+with a real GCS bucket; see the [development guide](docs/development/README.md#opt-in-live-gcs-integration)
+for setup and permissions.
 
 The async SDK API and stream lifecycle are documented by [gcloud-aio-storage](https://talkiq.github.io/gcloud-aio/autoapi/storage/index.html).
 The generation precondition used to keep metadata and downloaded bytes aligned follows [Cloud Storage request preconditions](https://cloud.google.com/storage/docs/request-preconditions).
@@ -69,8 +64,6 @@ See the [changelog](CHANGELOG.md) for release history.
 ## Development
 
 ```bash
-python -m pip install -e ../orbit-core
-python -m pip install -e ../orbit-storage
 python -m pip install -e '.[dev]'
 pytest
 ruff check src tests
@@ -79,6 +72,6 @@ mypy
 
 ## Status
 
-This package is alpha; its public API is not stable and it is not yet published. It supports
-Python 3.11 through 3.14. Licensed under Apache-2.0.
+This package is alpha and its public API may change. It supports Python 3.11 through 3.14. Licensed
+under Apache-2.0.
 

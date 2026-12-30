@@ -48,15 +48,30 @@ dependency set:
   extra against the release artifact. The package is alpha; do not imply stable API status or live
   GCS validation without corresponding evidence.
 
-Live GCS checks are optional and require an explicitly configured disposable bucket and project.
-Never target shared or production storage. If no live check is run, report fake-client and hosted CI
-evidence separately and leave provider behavior unverified.
+## Opt-in live GCS integration
+
+The live integration test uses Application Default Credentials unless
+`ORBIT_GCS_TEST_SERVICE_FILE` points to a service-account JSON file. It writes one uniquely named
+object under the selected prefix and removes it after a successful upload. Run it only against a
+dedicated non-production bucket. The identity needs `storage.objects.create`, `storage.objects.get`,
+and `storage.objects.delete` for objects under that prefix, plus `storage.objects.list` for the
+bucket. The test does not create a bucket or change its IAM policy.
+
+```bash
+export ORBIT_GCS_TEST_BUCKET=your-dedicated-test-bucket
+export ORBIT_GCS_TEST_PREFIX=orbit-integration-tests
+pytest -q tests/integration/test_gcs_live.py
+```
+
+The test exercises streamed upload, streamed download, object listing, successful deletion, and the
+missing-object result through the real gcloud-aio client. It skips when the bucket or prefix is not
+configured. Provider and deployed IAM behavior remain owner-side verification.
 
 ## Contribution expectations
 
 Add focused regression coverage for behavior changes. Update the README and relevant guide when a contract, configuration option, security property, lifecycle rule, or operational assumption changes. Report the exact versions and services exercised; local checks do not imply hosted CI or release validation.
 
-The current local quality matrix passes on CPython 3.11, 3.12, 3.13, and 3.14: all 8 tests, Ruff
-lint and format checks, strict mypy, and wheel/sdist builds pass on each interpreter. Tests use
-deterministic local responses and do not verify Google Cloud credentials, bucket IAM, live storage
-behavior, or hosted CI.
+Unit tests use deterministic client responses for request mapping and lifecycle behavior. The opt-in
+integration test sends real requests to the configured bucket, but that provider path remains
+unverified unless the test is run with the documented credentials and permissions. Hosted CI status
+comes from the workflow results for the exact commit.
