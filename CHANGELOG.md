@@ -4,6 +4,8 @@ Notable changes to `orbit-storage-gcs` are recorded here.
 
 ## Unreleased
 
+- Remove manifest and source-tree inventories from the architecture guide.
+
 - Remove checkout-specific installation commands from public documentation.
 - Remove current publication status and implementation file listings from public guides.
 - Add opt-in live GCS coverage for streamed upload/download, listing, and deletion under a configured
